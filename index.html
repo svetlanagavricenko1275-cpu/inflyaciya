@@ -356,6 +356,13 @@ function goMission(n){
   updateHUD(); save();
 }
 
+function resetGame(){
+  if(confirm("Вы уверены, что хотите сбросить весь прогресс?")){
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+}
+
 /* ================== МИССИЯ 1: ТЕОРИЯ ================== */
 const THEORY_ANSWERS = {q1:'a', q2:'b', q3:'a', q4:'a'};
 
@@ -422,8 +429,7 @@ function renderVariant(){
   const v = document.getElementById('variantSelect').value;
   state.inflation.variant = Number(v);
   const data = VARIANTS[v];
-  document.getElementById('variantBox').innerHTML =
-    `<b>Вариант ${v}.</b> ${data.text}`;
+  document.getElementById('variantBox').innerHTML = `<b>Вариант ${v}.</b> ${data.text}`;
   document.getElementById('inflationAnswer').value = "";
   document.getElementById('inflationConclusion').value = "";
   document.getElementById('solutionBox').classList.remove('show');
@@ -500,17 +506,3 @@ function checkAnalytics(){
     fb.textContent = `Заполнено полей таблицы: ${filled}/9. Текстовых выводов достаточно: ${textOk}/3. Дозаполни данные и аргументируй выводы (не менее 20 символов каждый).`;
   }
   state.analytics.filled = filled;
-  updateHUD(); save();
-}
-
-/* ================== МИССИЯ 4: ПРОГРАММА ================== */
-function finishGame(){
-  const ids = ['m1p','m1m','m1w','m1r','m2p','m2m','m2w','m2r','m3p','m3m','m3w','m3r'];
-  let filled = 0;
-  ids.forEach(id=>{
-    if(document.getElementById(id).value.trim().length > 0) filled++;
-  });
-  const just = document.getElementById('justification').value.trim();
-  const fb = document.getElementById('fb4');
-
- 
