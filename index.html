@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Инфляция: игра-квест для студента</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449; --accent:#38bdf8;
+    --accent2:#22c55e; --warn:#f59e0b; --bad:#ef4444; --text:#e2e8f0; --muted:#94a3b8;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:'Segoe UI',Roboto,Arial,sans-serif;
+    background:linear-gradient(160deg,#0b1220,#111c33 60%,#0b1220);
+    color:var(--text); min-height:100vh;
+  }
+  header{
+    padding:18px 24px; display:flex; flex-wrap:wrap; gap:12px;
+    align-items:center; justify-content:space-between;
+    border-bottom:1px solid #1f2b41; background:rgba(15,23,42,.85);
+    position:sticky; top:0; z-index:10; backdrop-filter:blur(6px);
+  }
+  header h1{font-size:1.15rem; margin:0; letter-spacing:.3px}
+  header h1 span{color:var(--accent)}
+  .score-box{display:flex; gap:16px; align-items:center; font-size:.95rem}
+  .score-box b{color:var(--accent2); font-size:1.2rem}
+  .progress{height:6px; background:#1f2b41; border-radius:4px; width:100%; margin-top:6px}
+  .progress > div{height:100%; width:0%; background:linear-gradient(90deg,#38bdf8,#22c55e); border-radius:4px; transition:width .4s}
+  main{max-width:980px; margin:0 auto; padding:24px 16px 60px}
+  .card{
+    background:var(--card); border:1px solid #2b3a55; border-radius:16px;
+    padding:24px; margin-bottom:22px; box-shadow:0 10px 30px rgba(0,0,0,.25);
+    animation:fade .35s ease;
+  }
+  @keyframes fade{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+  .hidden{display:none !important}
+  h2{margin-top:0; font-size:1.25rem; color:var(--accent)}
+  h3{color:#cbd5e1}
+  p,li{line-height:1.6; color:#cbd5e1}
+  .mission-tag{
+    display:inline-block; background:#0b2540; color:var(--accent);
+    border:1px solid #1e4d7a; padding:4px 10px; border-radius:999px;
+    font-size:.78rem; letter-spacing:.5px; text-transform:uppercase; margin-bottom:10px;
+  }
+  .formula{
+    background:#0b1729; border-left:4px solid var(--accent);
+    padding:12px 16px; border-radius:8px; font-family:'Consolas',monospace;
+    font-size:1.05rem; color:#7dd3fc; margin:14px 0;
+  }
+  input[type=text], input[type=number], textarea, select{
+    width:100%; padding:10px 12px; border-radius:8px; border:1px solid #33465f;
+    background:#0f1a2c; color:var(--text); font-size:1rem; font-family:inherit;
+  }
+  textarea{min-height:90px; resize:vertical}
+  input:focus, textarea:focus, select:focus{outline:2px solid var(--accent); border-color:transparent}
+  label{display:block; margin:12px 0 6px; font-size:.9rem; color:var(--muted)}
+  button{
+    cursor:pointer; border:none; border-radius:10px; padding:11px 18px;
+    font-size:.95rem; font-weight:600; transition:.2s; font-family:inherit;
+  }
+  .btn-main{background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff}
+  .btn-main:hover{filter:brightness(1.12)}
+  .btn-green{background:linear-gradient(135deg,#22c55e,#15803d); color:#fff}
+  .btn-green:hover{filter:brightness(1.1)}
+  .btn-ghost{background:transparent; border:1px solid #33465f; color:#cbd5e1}
+  .btn-ghost:hover{border-color:var(--accent); color:var(--accent)}
+  .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:18px}
+  .feedback{margin-top:14px; padding:12px 14px; border-radius:8px; font-size:.95rem; display:none}
+  .feedback.ok{display:block; background:#052e16; border:1px solid #166534; color:#86efac}
+  .feedback.err{display:block; background:#3b0a0a; border:1px solid #7f1d1d; color:#fca5a5}
+  .feedback.info{display:block; background:#0b2540; border:1px solid #1e4d7a; color:#93c5fd}
+  .task{border:1px solid #2b3a55; border-radius:12px; padding:16px; margin:12px 0; background:var(--card2)}
+  .task.done{border-color:var(--accent2); box-shadow:0 0 0 1px var(--accent2) inset}
+  .task-head{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+  .task-head b{color:#e2e8f0}
+  .pill{font-size:.75rem; padding:3px 9px; border-radius:999px; background:#0b1729; color:var(--muted); border:1px solid #33465f}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:.92rem}
+  th,td{border:1px solid #33465f; padding:8px 10px; text-align:left; vertical-align:top}
+  th{background:#0b1729; color:#93c5fd; font-weight:600}
+  .variant{margin:10px 0; padding:12px; background:#0b1729; border-radius:8px; border:1px dashed #33465f}
+  .final-score{font-size:2rem; font-weight:800; color:var(--accent2)}
+  .badge{display:inline-block; padding:6px 14px; border-radius:999px; font-weight:700}
+  .badge.a{background:#052e16; color:#4ade80; border:1px solid #166534}
+  .badge.b{background:#1e293b; color:#93c5fd; border:1px solid #1e4d7a}
+  .badge.c{background:#3b2a05; color:#fbbf24; border:1px solid #92400e}
+  .badge.d{background:#3b0a0a; color:#f87171; border:1px solid #7f1d1d}
+  .small{font-size:.82rem; color:var(--muted)}
+  .row{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  @media(max-width:700px){.row{grid-template-columns:1fr}}
+  .reveal{background:#0b1729; border-radius:8px; padding:12px; margin-top:10px; display:none; border-left:3px solid var(--accent2)}
+  .reveal.show{display:block}
+  ol.steps li{margin-bottom:8px}
+  .source-list a{color:#7dd3fc}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎮 Игра-квест: <span>Инфляция</span> — считаем и укрощаем</h1>
+  <div class="score-box">
+    <div>Очки: <b id="score">0</b> / 100</div>
+    <div>Миссия: <b id="missionNum" style="color:#38bdf8">1/4</b></div>
+  </div>
+  <div class="progress" style="flex-basis:100%"><div id="progressBar"></div></div>
+</header>
+
+<main>
+
+  <!-- ================= СТАРТ ================= -->
+  <section class="card" id="startCard">
+    <span class="mission-tag">Добро пожаловать</span>
+    <h2>Инфляция: расчёт уровня и антиинфляционные меры</h2>
+    <p>Это самостоятельная работа в формате игры. Ты — <b>экономический эксперт</b>, которому поручили разобраться, что такое инфляция, научиться её считать и предложить меры по её сдерживанию.</p>
+    <p>Впереди <b>4 миссии</b>:</p>
+    <ol class="steps">
+      <li><b>Теория</b> — проверь, насколько хорошо ты понимаешь сущность и причины инфляции.</li>
+      <li><b>Расчёты</b> — реши задачу своего варианта и получи очки.</li>
+      <li><b>Аналитика</b> — поработай с реальными данными Росстата и Банка России.</li>
+      <li><b>Антиинфляционная программа</b> — разработай и обоснуй меры.</li>
+    </ol>
+    <p class="small">За каждое задание начисляются очки. В конце ты увидишь итоговый балл и оценку. Ответы сохраняются в браузере — можно вернуться позже.</p>
+    <div class="actions">
+      <button class="btn-main" onclick="startGame()">Начать игру →</button>
+      <button class="btn-ghost" onclick="resetGame()">Сбросить прогресс</button>
+    </div>
+  </section>
+
+  <!-- ================= МИССИЯ 1: ТЕОРИЯ ================= -->
+  <section class="card hidden" id="mission1">
+    <span class="mission-tag">Миссия 1 · Теория</span>
+    <h2>Проверь теорию</h2>
+    <p>Ответь на вопросы. За каждый правильный ответ — <b>5 очков</b> (всего 20).</p>
+
+    <div class="task" id="q1">
+      <div class="task-head"><b>1. Что такое инфляция?</b><span class="pill" id="pill-q1">0/5</span></div>
+      <label><input type="radio" name="q1" value="a"> Устойчивое повышение общего уровня цен и обесценивание денег</label>
+      <label><input type="radio" name="q1" value="b"> Снижение общего уровня цен</label>
+      <label><input type="radio" name="q1" value="c"> Рост доходов населения</label>
+      <label><input type="radio" name="q1" value="d"> Увеличение объёма производства</label>
+    </div>
+
+    <div class="task" id="q2">
+      <div class="task-head"><b>2. Инфляция издержек возникает, когда…</b><span class="pill" id="pill-q2">0/5</span></div>
+      <label><input type="radio" name="q2" value="a"> растёт спрос населения</label>
+      <label><input type="radio" name="q2" value="b"> растут затраты производителей на сырьё, энергию, транспорт</label>
+      <label><input type="radio" name="q2" value="c"> государство снижает налоги</label>
+      <label><input type="radio" name="q2" value="d"> увеличивается предложение товаров</label>
+    </div>
+
+    <div class="task" id="q3">
+      <div class="task-head"><b>3. Какая мера относится к монетарным антиинфляционным мерам?</b><span class="pill" id="pill-q3">0/5</span></div>
+      <label><input type="radio" name="q3" value="a"> Повышение ключевой ставки центральным банком</label>
+      <label><input type="radio" name="q3" value="b"> Снижение налогов на бизнес</label>
+      <label><input type="radio" name="q3" value="c"> Развитие конкуренции</label>
+      <label><input type="radio" name="q3" value="d"> Снижение импортных пошлин</label>
+    </div>
+
+    <div class="task" id="q4">
+      <div class="task-head"><b>4. Почему при разработке антиинфляционной политики важно учитывать причины инфляции?</b><span class="pill" id="pill-q4">0/5</span></div>
+      <label><input type="radio" name="q4" value="a"> Чтобы меры воздействовали на источник роста цен, а не на следствие</label>
+      <label><input type="radio" name="q4" value="b"> Чтобы не пришлось считать темп инфляции</label>
+      <label><input type="radio" name="q4" value="c"> Чтобы цены росли быстрее</label>
+      <label><input type="radio" name="q4" value="d"> Это не имеет значения</label>
+    </div>
+
+    <div class="actions">
+      <button class="btn-main" onclick="checkTheory()">Проверить ответы</button>
+      <button class="btn-ghost" onclick="goMission(2)" id="next1" disabled>Дальше →</button>
+    </div>
+    <div class="feedback" id="fb1"></div>
+  </section>
+
+  <!-- ================= МИССИЯ 2: РАСЧЁТЫ ================= -->
+  <section class="card hidden" id="mission2">
+    <span class="mission-tag">Миссия 2 · Расчёты</span>
+    <h2>Задача «Посчитай инфляцию»</h2>
+    <p>Выбери свой вариант (номер по журналу). Формула:</p>
+    <div class="formula">Темп инфляции = ((текущая стоимость − предыдущая стоимость) / предыдущая стоимость) × 100 %</div>
+
+    <label>Мой вариант</label>
+    <select id="variantSelect" onchange="renderVariant()">
+      <option value="1">Вариант 1</option>
+      <option value="2">Вариант 2</option>
+      <option value="3">Вариант 3</option>
+      <option value="4">Вариант 4</option>
+    </select>
+
+    <div id="variantBox" class="variant"></div>
+
+    <label>Твой расчёт темпа инфляции (в %, округли до 0,01)</label>
+    <input type="number" step="0.01" id="inflationAnswer" placeholder="Например, 9.00">
+
+    <label>Как изменилась покупательная способность / реальный доход? (краткий вывод)</label>
+    <textarea id="inflationConclusion" placeholder="Напиши вывод своими словами..."></textarea>
+
+    <div class="actions">
+      <button class="btn-main" onclick="checkInflation()">Проверить расчёт</button>
+      <button class="btn-ghost" onclick="showSolution()">Показать решение</button>
+      <button class="btn-ghost" onclick="goMission(3)" id="next2" disabled>Дальше →</button>
+    </div>
+    <div class="feedback" id="fb2"></div>
+    <div class="reveal" id="solutionBox"></div>
+  </section>
+
+  <!-- ================= МИССИЯ 3: АНАЛИТИКА ================= -->
+  <section class="card hidden" id="mission3">
+    <span class="mission-tag">Миссия 3 · Аналитика</span>
+    <h2>Инфляция в России: найди факты</h2>
+    <p>Открой официальные источники и заполни таблицу за последний доступный год/месяц. Заполни все поля — за каждое верно заполненное поле начисляются очки.</p>
+    <p class="source-list">Источники: <a href="https://rosstat.gov.ru/" target="_blank" rel="noopener">Росстат</a> · <a href="https://www.cbr.ru/" target="_blank" rel="noopener">Банк России</a></p>
+
+    <table>
+      <thead>
+        <tr><th>Показатель</th><th>Значение</th><th>Период</th><th>Источник</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Инфляция (ИПЦ), %</td>
+          <td><input type="text" id="d1v" placeholder="например, 8,5"></td>
+          <td><input type="text" id="d1p" placeholder="например, 2024 г."></td>
+          <td><input type="text" id="d1s" placeholder="Росстат"></td>
+        </tr>
+        <tr>
+          <td>Ключевая ставка Банка России, %</td>
+          <td><input type="text" id="d2v"></td>
+          <td><input type="text" id="d2p"></td>
+          <td><input type="text" id="d2s" placeholder="Банк России"></td>
+        </tr>
+        <tr>
+          <td>Целевой уровень инфляции, %</td>
+          <td><input type="text" id="d3v" placeholder="4"></td>
+          <td><input type="text" id="d3p"></td>
+          <td><input type="text" id="d3s" placeholder="Банк России"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <label>Какие причины изменения цен можно выделить (монетарные / немонетарные)?</label>
+    <textarea id="reasons" placeholder="Например: рост издержек, ослабление рубля, повышенный спрос..."></textarea>
+
+    <label>Какие меры применяет Банк России для сдерживания инфляции?</label>
+    <textarea id="cbMeasures" placeholder="Например: изменение ключевой ставки..."></textarea>
+
+    <label>Насколько фактическая инфляция отклоняется от целевого уровня и почему?</label>
+    <textarea id="deviation" placeholder="Сравни показатель с целевым уровнем..."></textarea>
+
+    <div class="actions">
+      <button class="btn-main" onclick="checkAnalytics()">Сохранить и проверить</button>
+      <button class="btn-ghost" onclick="goMission(4)" id="next3" disabled>Дальше →</button>
+    </div>
+    <div class="feedback" id="fb3"></div>
+  </section>
+
+  <!-- ================= МИССИЯ 4: ПРОГРАММА ================= -->
+  <section class="card hidden" id="mission4">
+    <span class="mission-tag">Миссия 4 · Антиинфляционная программа</span>
+    <h2>Разработай меры</h2>
+    <p>Выбери ситуацию (или возьми свою карточку с занятия) и предложи <b>три меры</b>. Заполни таблицу и обоснуй выбор.</p>
+
+    <label>Ситуация</label>
+    <select id="situation">
+      <option value="food">Рост цен на продукты питания</option>
+      <option value="costs">Рост издержек производства</option>
+      <option value="demand">Избыточный спрос</option>
+      <option value="import">Удорожание импортных товаров</option>
+    </select>
+
+    <p class="small">Подсказка: подумай, какая причина инфляции лежит в основе ситуации — от этого зависят меры.</p>
+
+    <table>
+      <thead><tr><th>Проблема</th><th>Предлагаемая мера</th><th>Почему поможет</th><th>Риски / трудности</th></tr></thead>
+      <tbody>
+        <tr><td><input type="text" id="m1p" placeholder="Проблема"></td><td><input type="text" id="m1m" placeholder="Мера 1"></td><td><input type="text" id="m1w" placeholder="Механизм"></td><td><input type="text" id="m1r" placeholder="Риски"></td></tr>
+        <tr><td><input type="text" id="m2p"></td><td><input type="text" id="m2m" placeholder="Мера 2"></td><td><input type="text" id="m2w"></td><td><input type="text" id="m2r"></td></tr>
+        <tr><td><input type="text" id="m3p"></td><td><input type="text" id="m3m" placeholder="Мера 3"></td><td><input type="text" id="m3w"></td><td><input type="text" id="m3r"></td></tr>
+      </tbody>
+    </table>
+
+    <label>Обоснование: почему выбраны именно эти меры и как они повлияют на рост цен?</label>
+    <textarea id="justification" placeholder="Напиши обоснование..."></textarea>
+
+    <div class="actions">
+      <button class="btn-green" onclick="finishGame()">Завершить игру и узнать результат</button>
+    </div>
+    <div class="feedback" id="fb4"></div>
+  </section>
+
+  <!-- ================= ФИНАЛ ================= -->
+  <section class="card hidden" id="finalCard">
+    <span class="mission-tag">Финал</span>
+    <h2>Результат</h2>
+    <p>Твой итоговый балл:</p>
+    <div class="final-score" id="finalScore">0 / 100</div>
+    <p id="finalBadge"></p>
+    <div id="finalDetails"></div>
+    <div class="actions">
+      <button class="btn-main" onclick="location.reload()">Пройти заново</button>
+      <button class="btn-ghost" onclick="exportResults()">Скачать результат (txt)</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ================== СОСТОЯНИЕ ================== */
+const state = {
+  started:false,
+  theory:{done:false, correct:0, answered:{}},
+  inflation:{done:false, variant:1, correct:false},
+  analytics:{done:false, filled:0},
+  program:{done:false, filled:0},
+  score:0
+};
+
+const STORAGE_KEY = "inflation_game_v1";
+
+function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ Object.assign(state, JSON.parse(raw)); }
+  }catch(e){}
+}
+
+/* ================== НАВИГАЦИЯ ================== */
+function show(id){
+  document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function updateHUD(){
+  document.getElementById('score').textContent = state.score;
+  let m = 1;
+  if(state.theory.done) m = 2;
+  if(state.inflation.done) m = 3;
+  if(state.analytics.done) m = 4;
+  if(state.program.done) m = 4;
+  document.getElementById('missionNum').textContent = m + "/4";
+  const pct = Math.min(100, state.score);
+  document.getElementById('progressBar').style.width = pct + "%";
+}
+
+function startGame(){
+  state.started = true;
+  show('mission1');
+  updateHUD(); save();
+}
+
+function goMission(n){
+  if(n===1) show('mission1');
+  if(n===2){ show('mission2'); renderVariant(); }
+  if(n===3){ show('mission3'); }
+  if(n===4){ show('mission4'); }
+  updateHUD(); save();
+}
+
+/* ================== МИССИЯ 1: ТЕОРИЯ ================== */
+const THEORY_ANSWERS = {q1:'a', q2:'b', q3:'a', q4:'a'};
+
+function checkTheory(){
+  let correct = 0;
+  ['q1','q2','q3','q4'].forEach(q=>{
+    const sel = document.querySelector(`input[name="${q}"]:checked`);
+    const pill = document.getElementById('pill-' + q);
+    const task = document.getElementById(q);
+    if(sel && sel.value === THEORY_ANSWERS[q]){
+      correct++;
+      task.classList.add('done');
+      pill.textContent = "5/5 ✓";
+      pill.style.color = "#4ade80";
+    } else {
+      task.classList.remove('done');
+      pill.textContent = sel ? "0/5 ✗" : "0/5 —";
+      pill.style.color = sel ? "#f87171" : "#94a3b8";
+    }
+  });
+
+  const fb = document.getElementById('fb1');
+  if(correct === 4){
+    fb.className = "feedback ok";
+    fb.textContent = "Отлично! Все 4 ответа верны. +20 очков.";
+    if(!state.theory.done){
+      state.score += 20;
+      state.theory.done = true;
+    }
+    document.getElementById('next1').disabled = false;
+  } else {
+    fb.className = "feedback err";
+    fb.textContent = `Правильных ответов: ${correct} из 4. Перечитай теорию и попробуй снова. Очки за миссию начисляются только при 4/4.`;
+  }
+  state.theory.correct = correct;
+  updateHUD(); save();
+}
+
+/* ================== МИССИЯ 2: РАСЧЁТЫ ================== */
+const VARIANTS = {
+  1:{
+    text:"Стоимость условной потребительской корзины: предыдущий период — 8 000 руб., текущий — 8 720 руб. Определите темп инфляции. Как изменилась покупательная способность 1 000 руб.?",
+    answer:9.00,
+    solution:"(8 720 − 8 000) / 8 000 × 100 % = 720 / 8 000 × 100 % = 9,00 %. Покупательная способность 1 000 руб. снизилась: на 1 000 руб. теперь можно купить примерно на 9 % меньше товаров (≈ 917 руб. в ценах предыдущего периода)."
+  },
+  2:{
+    text:"Стоимость потребительской корзины выросла с 12 500 до 13 250 руб. Определите темп инфляции. На сколько процентов обесценились сбережения 50 000 руб. в «домашней кассе»?",
+    answer:6.00,
+    solution:"(13 250 − 12 500) / 12 500 × 100 % = 750 / 12 500 × 100 % = 6,00 %. Сбережения обесценились на 6 %: их реальная покупательная способность снизилась примерно до 47 170 руб. в ценах предыдущего периода."
+  },
+  3:{
+    text:"Цена товара в базовом году — 2 400 руб., в отчётном — 2 688 руб. Рассчитайте темп инфляции. Если номинальная зарплата выросла на 10 %, как изменилась реальная зарплата?",
+    answer:12.00,
+    solution:"(2 688 − 2 400) / 2 400 × 100 % = 288 / 2 400 × 100 % = 12,00 %. Реальная зарплата изменилась примерно на (1,10 / 1,12 − 1) × 100 % ≈ −1,79 %, то есть снизилась почти на 1,8 %, так как цены выросли быстрее номинальной зарплаты."
+  },
+  4:{
+    text:"Стоимость корзины: I квартал — 15 000 руб., II квартал — 15 450 руб., III квартал — 15 900 руб. Рассчитайте темп инфляции за каждый квартал и за весь период (цепным и базисным способом).",
+    answer:6.00,
+    solution:"Цепной: II кв. = (15 450 − 15 000)/15 000 × 100 % = 3,00 %; III кв. = (15 900 − 15 450)/15 450 × 100 % ≈ 2,91 %. Базисный (к I кв.): II кв. = 3,00 %; III кв. = (15 900 − 15 000)/15 000 × 100 % = 6,00 %. За весь период цены выросли на 6,00 %."
+  }
+};
+
+function renderVariant(){
+  const v = document.getElementById('variantSelect').value;
+  state.inflation.variant = Number(v);
+  const data = VARIANTS[v];
+  document.getElementById('variantBox').innerHTML =
+    `<b>Вариант ${v}.</b> ${data.text}`;
+  document.getElementById('inflationAnswer').value = "";
+  document.getElementById('inflationConclusion').value = "";
+  document.getElementById('solutionBox').classList.remove('show');
+  document.getElementById('fb2').className = "feedback";
+  save();
+}
+
+function checkInflation(){
+  const v = state.inflation.variant;
+  const data = VARIANTS[v];
+  const ans = parseFloat(document.getElementById('inflationAnswer').value.replace(',', '.'));
+  const concl = document.getElementById('inflationConclusion').value.trim();
+  const fb = document.getElementById('fb2');
+  const next = document.getElementById('next2');
+
+  if(isNaN(ans)){
+    fb.className = "feedback err";
+    fb.textContent = "Введи числовой ответ (можно с точкой или запятой).";
+    return;
+  }
+  const diff = Math.abs(ans - data.answer);
+  if(diff <= 0.01 && concl.length >= 15){
+    fb.className = "feedback ok";
+    fb.textContent = `Верно! Темп инфляции = ${data.answer.toFixed(2)} %. +25 очков.`;
+    if(!state.inflation.done){
+      state.score += 25;
+      state.inflation.done = true;
+    }
+    next.disabled = false;
+    document.getElementById('solutionBox').innerHTML = `<b>Эталонное решение:</b><br>${data.solution}`;
+    document.getElementById('solutionBox').classList.add('show');
+  } else if(diff <= 0.01){
+    fb.className = "feedback info";
+    fb.textContent = "Расчёт верный! Но добавь вывод (не менее 15 символов) — за интерпретацию тоже даются очки.";
+  } else {
+    fb.className = "feedback err";
+    fb.textContent = "Пока неверно. Проверь формулу и вычисления, затем попробуй снова. Подсказка: разницу делим на первоначальную стоимость.";
+  }
+  updateHUD(); save();
+}
+
+function showSolution(){
+  const data = VARIANTS[state.inflation.variant];
+  const box = document.getElementById('solutionBox');
+  box.innerHTML = `<b>Эталонное решение:</b><br>${data.solution}`;
+  box.classList.add('show');
+}
+
+/* ================== МИССИЯ 3: АНАЛИТИКА ================== */
+function checkAnalytics(){
+  const fields = ['d1v','d1p','d1s','d2v','d2p','d2s','d3v','d3p','d3s'];
+  let filled = 0;
+  fields.forEach(id=>{
+    if(document.getElementById(id).value.trim().length > 0) filled++;
+  });
+  const reasons = document.getElementById('reasons').value.trim();
+  const cb = document.getElementById('cbMeasures').value.trim();
+  const dev = document.getElementById('deviation').value.trim();
+  const textOk = (reasons.length >= 20) + (cb.length >= 20) + (dev.length >= 20);
+
+  const fb = document.getElementById('fb3');
+  const next = document.getElementById('next3');
+
+  if(filled === 9 && textOk === 3){
+    fb.className = "feedback ok";
+    fb.textContent = "Отлично! Таблица заполнена, выводы аргументированы. +20 очков.";
+    if(!state.analytics.done){
+      state.score += 20;
+      state.analytics.done = true;
+    }
+    next.disabled = false;
+  } else {
+    fb.className = "feedback info";
+    fb.textContent = `Заполнено полей таблицы: ${filled}/9. Текстовых выводов достаточно: ${textOk}/3. Дозаполни данные и аргументируй выводы (не менее 20 символов каждый).`;
+  }
+  state.analytics.filled = filled;
+  updateHUD(); save();
+}
+
+/* ================== МИССИЯ 4: ПРОГРАММА ================== */
+function finishGame(){
+  const ids = ['m1p','m1m','m1w','m1r','m2p','m2m','m2w','m2r','m3p','m3m','m3w','m3r'];
+  let filled = 0;
+  ids.forEach(id=>{
+    if(document.getElementById(id).value.trim().length > 0) filled++;
+  });
+  const just = document.getElementById('justification').value.trim();
+  const fb = document.getElementById('fb4');
+
+ 
